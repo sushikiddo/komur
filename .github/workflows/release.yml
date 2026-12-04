@@ -32,7 +32,7 @@ jobs:
           python -m pip install pyinstaller pytest pygame Pillow
 
       - name: Run Windows test suite
-        run: pytest -q --tb=short -k "not test_compact_bubble_does_not_chase_cat_and_drags"
+        run: python -m pytest -q --tb=short -k "not test_compact_bubble_does_not_chase_cat_and_drags"
 
       - name: Gerçek Kömür kareleri (ffmpeg)
         run: |
