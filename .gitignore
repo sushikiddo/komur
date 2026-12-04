@@ -17,3 +17,4 @@ live/
 .venv/
 release-artifacts/
 .DS_Store
+assets/gercek/

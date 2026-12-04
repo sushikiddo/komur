@@ -48,9 +48,18 @@ SKINS = {
         "FUR_EDGE": "#a88a20", "GOLD": "#2a7ae8", "GOLD_LIGHT": "#7ab8f0",
         "GOLD_DARK": "#1a4a9a",
     },
+    # Gerçek Kömür: çizim yerine fotoğraf kareleri (real_renderer.py). Palet yalnız
+    # kareler yoksa düşülen çizim için, smokin Kömür'le aynı.
+    "gercek": {
+        "label": "Kömür (gerçek fotoğraf)",
+        "INK": "#0a0d13", "FUR": "#111820", "FUR_LIGHT": "#26313b",
+        "FUR_EDGE": "#39434b", "GOLD": "#f8cd35", "GOLD_LIGHT": "#fff17c",
+        "GOLD_DARK": "#c98720",
+    },
 }
 
 DEFAULT_SKIN = "komur"
+REAL_SKIN = "gercek"
 PALETTE_KEYS = ("INK", "FUR", "FUR_LIGHT", "FUR_EDGE", "GOLD", "GOLD_LIGHT", "GOLD_DARK")
 
 

@@ -37,7 +37,7 @@ if sys.platform == "darwin":
 from behavior import Bounds
 from needs import HungryCatBrain
 from focus import FocusSession, MESSAGES, phase_to_cat_state
-from renderer import CatRenderer
+from real_renderer import is_real, make_renderer
 import autostart
 import skins
 import sound
@@ -226,9 +226,7 @@ class DesktopCat:
         else:
             self.brain.move_to(area.right - self.w - 25, area.bottom - self.h - 15)
 
-        self.renderer = skins.apply_skin(
-            CatRenderer(self.canvas, self.w, self.h), self.settings.get("skin")
-        )
+        self.renderer = make_renderer(self.canvas, self.w, self.h, self.settings.get("skin"))
 
         # Effect manager + particle system for realistic görsel efektler
         # Sesler kesin 3-olay listesiyle (sevme, esneme, uyanma) DesktopCat üzerinden çalınır.
@@ -1335,16 +1333,20 @@ class DesktopCat:
             mate.set_opacity(value)
 
     def _apply_skin(self):
-        skins.apply_skin(self.renderer, self.settings.get("skin"))
+        # Gerçek Kömür ile çizim arasında geçişte çizici değişir; aynı türde yalnız palet.
+        skin = self.settings.get("skin")
+        if (skin == skins.REAL_SKIN) != is_real(self.renderer):
+            self.renderer = make_renderer(self.canvas, self.w, self.h, skin)
+            self.renderer.set_effect_orchestrator(self.effect_orchestrator)
+        else:
+            skins.apply_skin(self.renderer, skin)
 
     def _apply_size(self):
         scale = self.settings.scale
         self.w = round(WIDTH * scale)
         self.h = round(HEIGHT * scale)
         self.canvas.config(width=self.w, height=self.h)
-        self.renderer = skins.apply_skin(
-            CatRenderer(self.canvas, self.w, self.h), self.settings.get("skin")
-        )
+        self.renderer = make_renderer(self.canvas, self.w, self.h, self.settings.get("skin"))
         self.brain.width = self.w
         self.brain.height = self.h
         area = self.areas[self.area_index]
