@@ -330,6 +330,9 @@ class DesktopCat:
             self.updater_flow = UpdateFlow(self)
         except Exception:
             logging.debug("UpdateFlow init failed", exc_info=True)
+        if IS_WINDOWS and getattr(sys, "frozen", False):
+            import updater
+            self.root.after(4000, lambda: updater.cleanup_old_exe(sys.executable))
         self.power_monitor = None
         try:
             from power import PowerMonitor
@@ -1966,7 +1969,10 @@ def main():
 
     setup_logging()
     enable_dpi_awareness()
-    handle, first = acquire_instance()
+    if options.smoke_test and not IS_WINDOWS:
+        handle, first = None, True   # smoke test geçici profille çalışır; açık Kömür'ü engellemesin
+    else:
+        handle, first = acquire_instance()
     if not first:
         if not IS_WINDOWS:
             return   # macOS: zaten açık bir Kömür var
