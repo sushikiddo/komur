@@ -19,6 +19,9 @@ _asset_datas = [
     for p in sorted((_ROOT / 'assets').iterdir())
     if p.is_file() and (p.suffix.lower() in _ASSET_EXTS or p.name in _ASSET_KEEP)
 ]
+# Gerçek Kömür kareleri (tools/gercek_kareler.py üretir; git dışı). Yoksa çizim Kömür kullanılır.
+if (_ROOT / 'assets' / 'gercek' / 'manifest.json').is_file():
+    _asset_datas.append((str(_ROOT / 'assets' / 'gercek'), 'assets/gercek'))
 
 a = Analysis(
     [str(_ROOT / 'cat.py')],

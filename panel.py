@@ -17,6 +17,7 @@ import autostart
 import skins
 import sound
 from renderer import CatRenderer
+from real_renderer import make_renderer
 from settings import SIZE_LABELS, SIZE_SCALES
 from window_utils import Button
 
@@ -239,6 +240,7 @@ class LivePreviewCanvas(tk.Frame):
                  font=("Segoe UI", 8), wraplength=150, justify="center").pack(pady=(6, 0))
 
         self.renderer = CatRenderer(self.canvas, self.PREVIEW_W, self.PREVIEW_H)
+        self._real_preview = False
         self.brain = types.SimpleNamespace(
             state="sit",
             facing=1,
@@ -277,6 +279,11 @@ class LivePreviewCanvas(tk.Frame):
         age_days = float(self.app.settings.get("age_days", 7.0) or 7.0)
 
         self._draw_backdrop()
+        want_real = skin == skins.REAL_SKIN
+        if want_real != self._real_preview:
+            self._real_preview = want_real
+            self.canvas.delete(CatRenderer.TAG)
+            self.renderer = make_renderer(self.canvas, self.PREVIEW_W, self.PREVIEW_H, skin)
         skins.apply_skin(self.renderer, skin)
         self.renderer.accessory = acc
         self.renderer.set_retro_mode(retro)
