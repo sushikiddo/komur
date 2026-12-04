@@ -45,15 +45,24 @@ def clip_for(state, available):
     return clip if clip in available else BASE_CLIP
 
 
-def frame_index(clip, count, elapsed, fps):
-    """Klibin ``elapsed`` saniyesindeki kare sırası (0 tabanlı)."""
+def frame_index(clip, count, elapsed, fps, loop_from=0):
+    """Klibin ``elapsed`` saniyesindeki kare sırası (0 tabanlı).
+
+    İleri-geri kliplerde önce ``loop_from``'a kadar bir kez oynar (uyuma: yatma),
+    sonra [loop_from, son] aralığında ileri-geri döner.
+    """
     if count <= 1:
         return 0
     n = max(0, int(elapsed * fps + 1e-6))
     if clip in PINGPONG:
-        period = 2 * (count - 1)
-        k = n % period
-        return k if k < count else period - k
+        start = max(0, min(int(loop_from), count - 1))
+        if n < start:
+            return n
+        span = count - 1 - start
+        if span <= 0:
+            return start
+        k = (n - start) % (2 * span)
+        return start + (k if k <= span else 2 * span - k)
     if clip in LOOP:
         return n % count
     return min(n, count - 1)
@@ -69,7 +78,7 @@ def size_for(width, height):
 
 
 def _load_manifest(size):
-    """(fps, {klip: kare sayısı}) ya da kare yoksa None."""
+    """(fps, {klip: kare sayısı}, {klip: döngü başı}) ya da kare yoksa None."""
     base = asset_dir()
     try:
         data = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
@@ -79,11 +88,12 @@ def _load_manifest(size):
             for name, info in data.get("clips", {}).items()
             if int(info.get("frames", 0)) > 0 and (base / size / name / "001.png").is_file()
         }
+        loops = {name: int(data["clips"][name].get("loop_from", 0)) for name in counts}
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return None
     if BASE_CLIP not in counts or fps <= 0:
         return None
-    return fps, counts
+    return fps, counts, loops
 
 
 def make_renderer(canvas, width, height, skin):
@@ -92,9 +102,10 @@ def make_renderer(canvas, width, height, skin):
         size = size_for(width, height)
         found = _load_manifest(size)
         if found is not None:
-            fps, counts = found
+            fps, counts, loops = found
             return skins.apply_skin(
-                RealCatRenderer(canvas, width, height, asset_dir() / size, fps, counts), skin)
+                RealCatRenderer(canvas, width, height, asset_dir() / size, fps, counts, loops),
+                skin)
         logging.info("Gerçek Kömür kareleri bulunamadı; çizim Kömür kullanılıyor")
     return skins.apply_skin(CatRenderer(canvas, width, height), skin)
 
@@ -104,11 +115,12 @@ def is_real(renderer):
 
 
 class RealCatRenderer(CatRenderer):
-    def __init__(self, canvas, width, height, frames_dir, fps, counts):
+    def __init__(self, canvas, width, height, frames_dir, fps, counts, loops=None):
         super().__init__(canvas, width, height)
         self._dir = Path(frames_dir)
         self._fps = fps
         self._counts = dict(counts)
+        self._loops = dict(loops or {})
         self._cache = {}
         self._broken = False
         self.current_clip = None
@@ -157,7 +169,8 @@ class RealCatRenderer(CatRenderer):
         if clip != self.current_clip or t < self._clip_start:
             self._switch_clip(clip, t)
         mirrored = facing < 0 and clip in MIRROR
-        idx = frame_index(clip, self._counts[clip], t - self._clip_start, self._fps)
+        idx = frame_index(clip, self._counts[clip], t - self._clip_start, self._fps,
+                          self._loops.get(clip, 0))
         try:
             img = self._frame(clip, idx, mirrored)
         except tk.TclError:

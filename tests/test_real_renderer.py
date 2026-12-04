@@ -60,6 +60,11 @@ def test_pingpong_loop_never_jumps():
     assert idx == [0, 1, 2, 3, 2, 1, 0, 1, 2, 3]
 
 
+def test_sleep_lies_down_once_then_breathes_back_and_forth():
+    idx = [frame_index("uyuma", 6, i / 12, fps=12, loop_from=3) for i in range(10)]
+    assert idx == [0, 1, 2, 3, 4, 5, 4, 3, 4, 5]
+
+
 def test_one_shot_clip_holds_last_frame():
     assert frame_index("esneme", 4, 0.0, fps=12) == 0
     assert frame_index("esneme", 4, 10.0, fps=12) == 3
