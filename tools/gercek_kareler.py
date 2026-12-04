@@ -120,6 +120,8 @@ def extract(name, crop, height, dst_dir):
 
 
 def main(argv=None):
+    # Windows konsolu (cp1252) Türkçe harfleri basamaz; çıktı UTF-8 olsun.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("clips", nargs="*", help="klip adları (boşsa kaynağı olan hepsi)")
     args = ap.parse_args(argv)
