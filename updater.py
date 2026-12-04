@@ -2,15 +2,17 @@
 
 Yalnizca sabit GET istekleri yapilir; kullanici verisi gonderilmez. Hicbir sey
 otomatik indirilmez veya kurulmaz: cagiran, kullanici onayindan sonra
-download_verified ve launch_installer'i ayri ayri cagirir.
+download_verified ve apply_portable_update'i ayri ayri cagirir.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import subprocess
+import sys
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +23,7 @@ from version import APP_VERSION
 
 REPO = "sushikiddo/komur"
 LATEST_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
+RELEASES_PAGE = f"https://github.com/{REPO}/releases/latest"
 ALLOWED_HOSTS = {"github.com", "objects.githubusercontent.com",
                  "release-assets.githubusercontent.com"}
 MAX_INSTALLER_BYTES = 300 * 1024 * 1024
@@ -28,6 +31,9 @@ MAX_JSON_BYTES = 2 * 1024 * 1024
 TIMEOUT = 10
 CHECK_INTERVAL = 24 * 3600
 NOTES_LIMIT = 500
+
+_platform = sys.platform
+_VERSIONED_EXE_RE = re.compile(r"^Komur-\d+(?:\.\d+){0,3}-Windows-x64\.exe$", re.IGNORECASE)
 
 
 class UpdateError(Exception):
@@ -41,6 +47,8 @@ class UpdateInfo:
     installer_url: str
     sha256_url: str
     size: int
+    page_url: str = RELEASES_PAGE
+    asset_name: str = ""
 
 
 def parse_version(text: str) -> tuple[int, ...] | None:
@@ -78,7 +86,8 @@ def _default_fetch(url: str) -> bytes:
         return r.read(MAX_JSON_BYTES + 1)
 
 
-def check_latest(fetch: Callable[[str], bytes] | None = None) -> UpdateInfo | None:
+def check_latest(fetch: Callable[[str], bytes] | None = None,
+                 platform: str | None = None) -> UpdateInfo | None:
     """Daha yeni surum varsa UpdateInfo, yoksa/hata varsa None doner."""
     try:
         data = json.loads((fetch or _default_fetch)(LATEST_URL))
@@ -89,7 +98,14 @@ def check_latest(fetch: Callable[[str], bytes] | None = None) -> UpdateInfo | No
         if ver is None or cur is None or not _is_newer(ver, cur):
             return None
         vs = ".".join(map(str, ver))
-        name = f"Komur-Setup-{vs}-x64.exe"
+        notes = str(data.get("body") or "")[:NOTES_LIMIT]
+        html_url = data.get("html_url")
+        page_url = (html_url if isinstance(html_url, str) and _host_ok(html_url, {"github.com"})
+                    else RELEASES_PAGE)
+        plat = _platform if platform is None else platform
+        if plat != "win32":
+            return UpdateInfo(vs, notes, "", "", 0, page_url=page_url, asset_name="")
+        name = f"Komur-{vs}-Windows-x64.exe"
         assets = {a.get("name"): a for a in data.get("assets") or [] if isinstance(a, dict)}
         exe, sha = assets.get(name), assets.get(name + ".sha256")
         if not exe or not sha:
@@ -99,8 +115,8 @@ def check_latest(fetch: Callable[[str], bytes] | None = None) -> UpdateInfo | No
                 and _host_ok(exe_url) and _host_ok(sha_url)):
             return None
         size = exe.get("size")
-        notes = str(data.get("body") or "")[:NOTES_LIMIT]
-        return UpdateInfo(vs, notes, exe_url, sha_url, size if isinstance(size, int) else 0)
+        return UpdateInfo(vs, notes, exe_url, sha_url, size if isinstance(size, int) else 0,
+                          page_url=page_url, asset_name=name)
     except (OSError, ValueError, UpdateError):
         return None
 
@@ -128,6 +144,9 @@ def download_verified(info: UpdateInfo, dest_dir, progress: Callable[[int, int],
     for url in (info.installer_url, info.sha256_url):
         if not _host_ok(url):
             raise UpdateError("Indirme adresi guvenilir degil.")
+    asset_name = info.asset_name
+    if not asset_name or Path(asset_name).name != asset_name:
+        raise UpdateError("Indirilecek dosya adi gecersiz.")
 
     def opened(url):
         r = opener(url, headers, 30)
@@ -139,11 +158,10 @@ def download_verified(info: UpdateInfo, dest_dir, progress: Callable[[int, int],
 
     try:
         with opened(info.sha256_url) as r:
-            expected = _parse_sha256(r.read(4096).decode("utf-8", "replace"),
-                                     f"Komur-Setup-{info.version}-x64.exe")
+            expected = _parse_sha256(r.read(4096).decode("utf-8", "replace"), asset_name)
         dest = Path(dest_dir)
         dest.mkdir(parents=True, exist_ok=True)
-        final = dest / f"Komur-Setup-{info.version}-x64.exe"
+        final = dest / asset_name
         tmp = final.with_name(final.name + ".part")
         digest = hashlib.sha256()
         received = 0
@@ -176,9 +194,71 @@ def download_verified(info: UpdateInfo, dest_dir, progress: Callable[[int, int],
         raise UpdateError(f"Guncelleme indirilemedi: {exc}") from exc
 
 
-def launch_installer(path, popen: Callable = subprocess.Popen) -> None:
-    """Normal Inno Setup sihirbazini baslatir (sessiz degil); cagiran uygulama kapanmalidir."""
-    p = Path(path)
-    if not p.is_file():
-        raise UpdateError("Kurulum dosyasi bulunamadi.")
-    popen([str(p)], close_fds=True)
+def apply_portable_update(new_path, current_exe, popen: Callable = subprocess.Popen,
+                          replace: Callable = os.replace) -> Path:
+    """Calisan tasinabilir Windows exe'sini yeni surumle degistirir ve yeni surumu baslatir."""
+    src = Path(new_path)
+    cur = Path(current_exe)
+    if not src.is_file():
+        raise UpdateError("Guncelleme dosyasi bulunamadi.")
+    if not cur.is_file():
+        raise UpdateError("Mevcut uygulama dosyasi bulunamadi.")
+    if src.resolve() == cur.resolve():
+        raise UpdateError("Yeni ve mevcut uygulama dosyasi ayni.")
+
+    if _VERSIONED_EXE_RE.fullmatch(cur.name) and _VERSIONED_EXE_RE.fullmatch(src.name):
+        target = cur.with_name(src.name)
+    else:
+        target = cur
+
+    old = cur.with_name(cur.name + ".old")
+    if old.exists():
+        try:
+            old.unlink()
+        except OSError as exc:
+            raise UpdateError(f"Eski yedek dosya silinemedi: {exc}") from exc
+
+    try:
+        replace(cur, old)
+    except OSError as exc:
+        raise UpdateError(f"Mevcut dosya yedeklenemedi: {exc}") from exc
+
+    try:
+        replace(src, target)
+    except OSError as exc:
+        try:
+            os.replace(old, cur)
+        except OSError:
+            logging.exception("Rollback failed: %s -> %s", old, cur)
+        raise UpdateError(f"Yeni surum yerlestirilemedi: {exc}") from exc
+
+    try:
+        popen([str(target)], close_fds=True)
+    except OSError as exc:
+        try:
+            if target != src and target != cur and target.exists():
+                target.unlink(missing_ok=True)
+            os.replace(old, cur)
+        except OSError:
+            logging.exception("Rollback after launch failure failed: %s -> %s", old, cur)
+        raise UpdateError(f"Yeni surum baslatilamadi: {exc}") from exc
+
+    return target
+
+
+def cleanup_old_exe(exe_path) -> None:
+    """exe_path klasorunde yalniz Komur*.exe.old dosyalarini silmeyi dener."""
+    p = Path(exe_path)
+    folder = p if p.is_dir() else p.parent
+    try:
+        candidates = list(folder.glob("Komur*.exe.old"))
+    except OSError as exc:
+        logging.debug("cleanup_old_exe list failed: %s", exc)
+        return
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        try:
+            candidate.unlink()
+        except OSError as exc:
+            logging.debug("cleanup_old_exe unlink failed for %s: %s", candidate, exc)

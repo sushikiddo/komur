@@ -63,20 +63,54 @@ def test_silent_failure_stays_quiet(monkeypatch):
     assert not app.said and "hatası" in flow.status
 
 
-def test_install_requires_confirmation_then_launches_and_closes(monkeypatch, tmp_path):
-    launched = []
-    monkeypatch.setattr(updater, "download_verified", lambda info, dest: tmp_path / "setup.exe")
-    monkeypatch.setattr(updater, "launch_installer", launched.append)
+def test_install_requires_confirmation_then_swaps_and_closes(monkeypatch, tmp_path):
+    exe = tmp_path / "Komur-1.0.0-Windows-x64.exe"
+    applied, dests = [], []
+    monkeypatch.setattr(update_ui, "_is_frozen_windows", lambda: True)
+    monkeypatch.setattr(update_ui.sys, "executable", str(exe))
+    monkeypatch.setattr(updater, "download_verified",
+                        lambda info, dest: dests.append(dest) or tmp_path / "new.exe")
+    monkeypatch.setattr(updater, "apply_portable_update", lambda new, cur: applied.append((new, cur)))
     app = FakeApp()
     flow = update_ui.UpdateFlow(app, started=0)
     flow.info = INFO
     monkeypatch.setattr(update_ui.messagebox, "askyesno", lambda *a: False)
     flow.install()
-    assert not flow.busy and not launched
+    assert not flow.busy and not applied
     monkeypatch.setattr(update_ui.messagebox, "askyesno", lambda *a: True)
     flow.install()
     drain(flow)
-    assert launched == [tmp_path / "setup.exe"] and app.closed
+    assert dests == [tmp_path] and applied == [(tmp_path / "new.exe", str(exe))] and app.closed
+
+
+def test_failed_swap_reports_and_keeps_running(monkeypatch, tmp_path):
+    def fail(new, cur):
+        raise updater.UpdateError("yerlestirilemedi")
+    monkeypatch.setattr(update_ui, "_is_frozen_windows", lambda: True)
+    monkeypatch.setattr(update_ui.sys, "executable", str(tmp_path / "Komur.exe"))
+    monkeypatch.setattr(updater, "download_verified", lambda info, dest: tmp_path / "new.exe")
+    monkeypatch.setattr(updater, "apply_portable_update", fail)
+    monkeypatch.setattr(update_ui.messagebox, "askyesno", lambda *a: True)
+    app = FakeApp()
+    flow = update_ui.UpdateFlow(app, started=0)
+    flow.info = INFO
+    flow.install()
+    drain(flow)
+    assert not app.closed and "yerlestirilemedi" in app.said[-1]
+
+
+def test_install_outside_frozen_windows_opens_release_page(monkeypatch):
+    opened, asked = [], []
+    monkeypatch.setattr(update_ui, "_is_frozen_windows", lambda: False)
+    monkeypatch.setattr(update_ui.webbrowser, "open", opened.append)
+    monkeypatch.setattr(update_ui.messagebox, "askyesno", lambda *a: asked.append(a))
+    app = FakeApp()
+    flow = update_ui.UpdateFlow(app, started=0)
+    flow.info = updater.UpdateInfo("9.9.9", "", "", "", 0,
+                                   page_url="https://github.com/sushikiddo/komur/releases/tag/v9.9.9")
+    flow.install()
+    assert opened == ["https://github.com/sushikiddo/komur/releases/tag/v9.9.9"]
+    assert not asked and not flow.busy and not app.closed
 
 
 def test_failed_check_does_not_suppress_next_days_check(monkeypatch):

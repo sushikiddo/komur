@@ -330,6 +330,9 @@ class DesktopCat:
             self.updater_flow = UpdateFlow(self)
         except Exception:
             logging.debug("UpdateFlow init failed", exc_info=True)
+        if IS_WINDOWS and getattr(sys, "frozen", False):
+            import updater
+            self.root.after(4000, lambda: updater.cleanup_old_exe(sys.executable))
         self.power_monitor = None
         try:
             from power import PowerMonitor

@@ -2,16 +2,22 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 import queue
-import tempfile
+import sys
 import threading
 import time
+import webbrowser
 from tkinter import messagebox
 
 import updater
 from version import APP_VERSION
 
 STARTUP_DELAY = 30.0   # açılıştan sonra sessiz kontrol için bekleme (sn)
+
+
+def _is_frozen_windows() -> bool:
+    return sys.platform == "win32" and bool(getattr(sys, "frozen", False))
 
 
 class UpdateFlow:
@@ -42,18 +48,24 @@ class UpdateFlow:
         self._run("silent" if silent else "check", updater.check_latest)
 
     def install(self):
-        """Kullanıcı onayıyla indir, SHA-256 doğrula, kurulum sihirbazını aç ve uygulamayı kapat."""
+        """Frozen Windows'ta kullanıcı onayıyla indirip değiştirir; diğer durumlarda sürüm sayfasını açar."""
         if self.busy or self.info is None:
             return
         info = self.info
+        if not _is_frozen_windows():
+            webbrowser.open(info.page_url)
+            self.status = f"Sürüm sayfası açıldı ({info.version})."
+            return
         size = f" (~{info.size // (1024 * 1024)} MB)" if info.size else ""
         if not messagebox.askyesno("Kömür güncellemesi",
-                                   f"Kömür {info.version} indirilsin ve kurulum sihirbazı açılsın mı?{size}\n\n"
+                                   f"Kömür {info.version} indirilsin ve bu sürümün yerine geçsin mi?{size}\n\n"
                                    "Dosya GitHub'dan (sushikiddo/komur) indirilir ve SHA-256 ile doğrulanır. "
-                                   "Kurulum imzasız olduğu için Windows uyarı gösterebilir. Kömür kurulumdan önce kapanır."):
+                                   "Uygulama imzasız olduğu için Windows uyarı gösterebilir. "
+                                   "Güncelleme tamamlanınca Kömür yeniden açılır."):
             return
         self.status = "İndiriliyor…"
-        self._run("download", lambda: updater.download_verified(info, tempfile.mkdtemp(prefix="komur-update-")))
+        dest_dir = Path(sys.executable).parent
+        self._run("download", lambda: updater.download_verified(info, dest_dir))
 
     # -- main thread ------------------------------------------------------
     def poll(self, now=None):
@@ -80,9 +92,11 @@ class UpdateFlow:
                 self.app.say(f"Kömür {result.version} çıktı! Ayarlar'dan güncelleyebilirsin.", 12)
         elif kind == "download":
             try:
-                updater.launch_installer(result)
-            except OSError as error:
-                self.status = f"Kurulum başlatılamadı: {type(error).__name__}"
+                updater.apply_portable_update(result, sys.executable)
+            except (updater.UpdateError, OSError) as error:
+                message = str(error) if isinstance(error, updater.UpdateError) else type(error).__name__
+                self.status = f"Güncelleme uygulanamadı: {message}"
+                self.app.say(self.status, 8)
                 return
             self.app.close()
         else:  # error:*

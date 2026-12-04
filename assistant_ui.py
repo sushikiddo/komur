@@ -3,7 +3,6 @@ tek bir arka plan işçisi komutları sırayla çalıştırır (yapay zekâ yok)
 import logging
 import queue
 import sqlite3
-import sys
 import threading
 import time
 import tkinter as tk
@@ -52,10 +51,8 @@ class AssistantUI:
         self.busy = False
         self.closed = False
         self._habit_check = float("-inf")
-        self.updates = None
-        if sys.platform == "win32":       # güncelleyici yalnız Windows EXE sürümünü kurar
-            from update_ui import UpdateFlow
-            self.updates = UpdateFlow(self.app)
+        from update_ui import UpdateFlow
+        self.updates = UpdateFlow(self.app)
 
     def register_assistance_actions(self):
         def unavailable(*args, **kwargs):
