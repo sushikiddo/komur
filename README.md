@@ -1,6 +1,6 @@
 # Kömür — Masaüstü Kedisi (macOS & Windows)
 
-**Onur Can Orhan · Sürüm 2.4.2 · macOS (Apple Silicon) & Windows 10/11 (x64)**
+**Onur Can Orhan · Sürüm 2.5.0 · macOS (Apple Silicon) & Windows 10/11 (x64)**
 
 Kömür, gerçek siyah-beyaz smokin kedi Kömür'den ilham alınarak Python ve Tkinter ile geliştirilmiş, masaüstünde yaşayan hafif ve gerçekçi bir kedi arkadaştır. Hiçbir harici AI modeli veya ağır bağımlılık gerektirmez; pencerelerinin veya MacBook çentiğinin üstüne tüner, karton kutunun içine girip uyuklar, tam ekran video izlerken üst katmanda kalıp köşede sessizce uyur, diğer uygulamaların odağını çalmadan etkileşim kurar ve pil dostu çalışır.
 
@@ -10,15 +10,20 @@ Kömür, gerçek siyah-beyaz smokin kedi Kömür'den ilham alınarak Python ve T
 
 | Platform | İndirme Paketi | Doğrulama | Gereksinimler |
 | --- | --- | --- | --- |
-| **🍎 macOS Sürümü (Apple Silicon · DMG)** | [Komur-2.4.2-macOS-arm64.dmg](https://github.com/sushikiddo/komur/releases/download/v2.4.2/Komur-2.4.2-macOS-arm64.dmg) | [SHA-256](https://github.com/sushikiddo/komur/releases/download/v2.4.2/Komur-2.4.2-macOS-arm64.dmg.sha256) | macOS 13+ (M1–M5), Python gerekmez |
-| **🍎 macOS Sürümü (Apple Silicon · ZIP)** | [Komur-2.4.2-macOS-arm64.zip](https://github.com/sushikiddo/komur/releases/download/v2.4.2/Komur-2.4.2-macOS-arm64.zip) | [SHA-256](https://github.com/sushikiddo/komur/releases/download/v2.4.2/Komur-2.4.2-macOS-arm64.zip.sha256) | macOS 13+ (M1–M5), Python gerekmez |
-| **🪟 Windows Sürümü (64-bit)** | [Komur-2.4.2-Windows-x64.exe](https://github.com/sushikiddo/komur/releases/download/v2.4.2/Komur-2.4.2-Windows-x64.exe) | [SHA-256](https://github.com/sushikiddo/komur/releases/download/v2.4.2/Komur-2.4.2-Windows-x64.exe.sha256) | Windows 10/11 x64, kurulum ve Python gerekmez |
+| **🍎 macOS Sürümü (Apple Silicon · DMG)** | [Komur-2.5.0-macOS-arm64.dmg](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-macOS-arm64.dmg) | [SHA-256](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-macOS-arm64.dmg.sha256) | macOS 13+ (M1–M5), Python gerekmez |
+| **🍎 macOS Sürümü (Apple Silicon · ZIP)** | [Komur-2.5.0-macOS-arm64.zip](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-macOS-arm64.zip) | [SHA-256](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-macOS-arm64.zip.sha256) | macOS 13+ (M1–M5), Python gerekmez |
+| **🪟 Windows Sürümü (64-bit)** | [Komur-2.5.0-Windows-x64.exe](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-Windows-x64.exe) | [SHA-256](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-Windows-x64.exe.sha256) | Windows 10/11 x64, kurulum ve Python gerekmez |
 
 - **Tüm sürümler:** [GitHub Releases](https://github.com/sushikiddo/komur/releases)
 - **Portfolyo sayfası:** [onurcanorhan.pages.dev/komur.html](https://onurcanorhan.pages.dev/komur.html)
 - **Eski Windows AI'lı sürüm arşivi (v2.2.2):** [`v2.2.2` Release](https://github.com/sushikiddo/komur/releases/tag/v2.2.2) / `komur-v1.2` dalı
 
 ---
+
+## v2.5.0 Yenilikleri (macOS & Windows)
+
+- **Gerçek Kömür:** Ayarlar → Kürk listesinde **"Kömür (gerçek fotoğraf)"** seçilince çizim kedinin yerine gerçek Kömür gelir. Klasik kedi hareketleri gerçek görüntüyle oynar: oturup nefes alma, esneme, gerinme, pati yalayıp yüz silme, kıvrılıp uyuma, yandan yürüme (gittiği yöne bakar) ve oyun. Kömür konuşmaz; yalnız kedi gibi davranır.
+- Tüm boyut ayarlarında (Küçük–Kocaman) çalışır; çizim Kömür ve diğer kürkler aynen duruyor.
 
 ## v2.4.2 Düzeltmeleri (macOS & Windows)
 

@@ -1,5 +1,5 @@
 #define AppName "Kömür"
-#define AppVersion "2.4.2"
+#define AppVersion "2.5.0"
 #define AppPublisher "Kömür"
 
 [Setup]

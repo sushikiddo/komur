@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to attach artifacts to (e.g. v2.4.2)'
+        description: 'Existing release tag to attach artifacts to (e.g. v2.5.0)'
         required: false
-        default: 'v2.4.2'
+        default: 'v2.5.0'
 
 permissions:
   contents: write
@@ -33,6 +33,12 @@ jobs:
 
       - name: Run Windows test suite
         run: pytest -q --tb=short -k "not test_compact_bubble_does_not_chase_cat_and_drags"
+
+      - name: Gerçek Kömür kareleri (ffmpeg)
+        run: |
+          choco install ffmpeg -y --no-progress
+          python tools/gercek_kareler.py
+          if (-not (Test-Path assets/gercek/manifest.json)) { throw "gercek kareleri uretilemedi" }
 
       - name: Build Komur.exe (Windows x64)
         run: pyinstaller --noconfirm Komur.spec
@@ -88,6 +94,12 @@ jobs:
         run: |
           python3 -m pip install --upgrade pip
           python3 -m pip install pyinstaller pytest
+
+      - name: Gerçek Kömür kareleri (ffmpeg)
+        run: |
+          brew install ffmpeg
+          python3 tools/gercek_kareler.py
+          test -f assets/gercek/manifest.json
 
       - name: Build Kömür.app (macOS arm64)
         run: pyinstaller --noconfirm Komur-mac.spec

@@ -1,6 +1,6 @@
 # Kömür — proje notları
 
-Masaüstü kedisi. Python + tkinter, macOS (Apple Silicon, Homebrew Python 3.15 + Tk 9.1) ve Windows. Sürüm `version.py` içinde (2.4.2).
+Masaüstü kedisi. Python + tkinter, macOS (Apple Silicon, Homebrew Python 3.15 + Tk 9.1) ve Windows. Sürüm `version.py` içinde (2.5.0).
 
 ## Dallar
 - `main`: yayın dalı. `mac-port`: macOS işi, `main`'e birleştirilir.

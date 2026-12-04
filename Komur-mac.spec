@@ -52,8 +52,8 @@ app = BUNDLE(
     icon=str(_ROOT / 'assets' / 'komur.icns'),
     bundle_identifier='com.sushikiddo.komur',
     info_plist={
-        'CFBundleShortVersionString': '2.4.2',
-        'CFBundleVersion': '2.4.2',
+        'CFBundleShortVersionString': '2.5.0',
+        'CFBundleVersion': '2.5.0',
         'LSApplicationCategoryType': 'public.app-category.entertainment',
         'LSMinimumSystemVersion': '13.0',
         'LSUIElement': True,            # Dock'ta simge yok; kedi masaüstünde yaşar
