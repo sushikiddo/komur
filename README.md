@@ -15,7 +15,6 @@ Kömür, gerçek siyah-beyaz smokin kedi Kömür'den ilham alınarak Python ve T
 | **🪟 Windows Sürümü (64-bit)** | [Komur-2.5.0-Windows-x64.exe](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-Windows-x64.exe) | [SHA-256](https://github.com/sushikiddo/komur/releases/download/v2.5.0/Komur-2.5.0-Windows-x64.exe.sha256) | Windows 10/11 x64, kurulum ve Python gerekmez |
 
 - **Tüm sürümler:** [GitHub Releases](https://github.com/sushikiddo/komur/releases)
-- **Portfolyo sayfası:** [onurcanorhan.pages.dev/komur.html](https://onurcanorhan.pages.dev/komur.html)
 - **Eski Windows AI'lı sürüm arşivi (v2.2.2):** [`v2.2.2` Release](https://github.com/sushikiddo/komur/releases/tag/v2.2.2) / `komur-v1.2` dalı
 
 ---
